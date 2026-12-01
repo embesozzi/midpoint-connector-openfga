@@ -1,21 +1,20 @@
-# midPoint Connector for OpenFGA
+# MidPoint Connector for OpenFGA
+[midPoint](https://evolveum.com/midpoint/) Identity Governance and Administration (IGA) manages identities, roles, and organizational assignments throughout their lifecycle.
 
-Identity governance for fine-grained authorization: a [ConnId](https://connid.tirasa.net/) connector that extends [midPoint](https://evolveum.com/midpoint/) to govern relationship-based access in [OpenFGA](https://openfga.dev/).
+[OpenFGA](https://openfga.dev/) evaluates access decisions based on relationships between users, roles, groups, and resources. These relationships need to follow the identity lifecycle: access must be provisioned, updated, and revoked as identities and organizational responsibilities change.
 
-## Overview
+This integration connects midPoint with OpenFGA, bridging identity governance with relationship-based authorization.
 
-Fine-grained authorization platforms such as OpenFGA, based on Google's Zanzibar, decide whether a user may act on a resource from relationships: *anne is an assignee of the role catalog-admin*. Applications and APIs ask OpenFGA for those decisions at runtime. The relationships themselves still need governance: who grants them, on which policy, who reviews them, and who removes them when a person changes role or leaves.
+midPoint governs identity assignments, while the integration provisions and reconciles the corresponding relationship tuples in OpenFGA, keeping runtime authorization aligned with governed access.
 
-This connector brings OpenFGA under Identity Governance and Administration (IGA). midPoint stays the source of truth for who should have which access, and the connector provisions that access to OpenFGA as relationship tuples: role assignments, group and organization memberships, and role hierarchies (parent roles). Reconciliation keeps OpenFGA aligned with midPoint, restoring missing relationships and removing the ones midPoint did not grant.
-
-This connector is part of [TwoGenIdentity](https://twogenidentity.com) Research, exploring how identity governance with midPoint and fine-grained authorization with OpenFGA can work together.
+This connector is part of [TwoGenIdentity](https://twogenidentity.com) technology stack, exploring how identity governance with midPoint and fine-grained authorization with OpenFGA can work together.
 
 ### Capabilities
 
-- **Govern access in OpenFGA**: roles, groups and organizations assigned in midPoint become OpenFGA relationships, and are removed when the access is revoked.
-- **Keep OpenFGA aligned**: reconciliation removes access that midPoint did not grant and restores what is missing.
-- **Fit your authorization model**: the OpenFGA types and relations are configurable.
-- **Coexist with your applications**: the connector only changes its own relationships in a shared store.
+- Access provisioning: Synchronize role assignments, group memberships, organization memberships, and role hierarchies.
+- Reconciliation: Detect and correct differences between governed assignments and connector-managed relationships in OpenFGA.
+- Flexible model mapping: Configure OpenFGA types and relations to match your authorization model.
+- Shared store support: Preserve relationships managed by other applications.
 
 ### How it works
 
@@ -162,7 +161,7 @@ Each relation must accept the other type directly in your model, for example `de
 | | Versions |
 |---|---|
 | midPoint | 4.10 and later (native references need ConnId 1.6), tested end to end with 4.10.6 |
-| ConnId | built against 1.6.0.0, tested with 1.6.0.0 and 1.7.0.0 |
+| ConnId | built against 1.6.0.0, tested with 1.6.0.0 (Java 17) and 1.7.0.0 (Java 21, which ConnId 1.7 requires) |
 | OpenFGA | v1.10.0 and later (idempotent writes with `on_duplicate` and `on_missing`), tested with v1.10.0 and v1.23.0 |
 | Java | 17 and later |
 

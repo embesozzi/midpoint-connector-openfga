@@ -18,16 +18,22 @@ jobs:
       matrix:
         connid: ['1.6.0.0', '1.7.0.0']
         openfga: ['v1.10.0', 'v1.23.0']
+        # ConnId 1.7 is compiled for Java 21: test it on the Java its midPoint versions run on
+        include:
+          - connid: '1.6.0.0'
+            java: 17
+          - connid: '1.7.0.0'
+            java: 21
     name: test (ConnId ${{ matrix.connid }}, OpenFGA ${{ matrix.openfga }})
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
 
-      - name: Set up JDK 17
+      - name: Set up JDK ${{ matrix.java }}
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
+          java-version: ${{ matrix.java }}
           cache: maven
 
       # Unit tests, then integration tests with OpenFGA in Docker (Testcontainers)
