@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Roles with this archetype are OpenFGA roles:
+  - order 1: the role itself is provisioned as an OpenFGA role entitlement (role:<name>)
+  - order 2: users who have the role get an OpenFGA account; the resource's accountRoles association then writes
+    user:<name> assignee role:<role>
+-->
+<archetype xmlns="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
+           oid="7d5c2b0e-1f3a-4c6e-9b8d-2a4f6e8c0b11">
+    <name>OpenFGA Role</name>
+    <archetypePolicy>
+        <display>
+            <label>OpenFGA Role</label>
+            <pluralLabel>OpenFGA Roles</pluralLabel>
+            <icon>
+                <cssClass>fa fa-key</cssClass>
+            </icon>
+        </display>
+    </archetypePolicy>
+    <assignment>
+        <assignmentRelation>
+            <holderType>RoleType</holderType>
+        </assignmentRelation>
+    </assignment>
+    <inducement>
+        <construction>
+            <resourceRef oid="5b0f5c44-7c1f-4b8e-9d6a-0f4a1c2e9a01"/>
+            <kind>entitlement</kind>
+            <intent>role</intent>
+        </construction>
+    </inducement>
+    <inducement>
+        <construction>
+            <resourceRef oid="5b0f5c44-7c1f-4b8e-9d6a-0f4a1c2e9a01"/>
+            <kind>account</kind>
+            <intent>default</intent>
+        </construction>
+        <order>2</order>
+    </inducement>
+</archetype>

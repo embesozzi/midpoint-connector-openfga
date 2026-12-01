@@ -19,6 +19,14 @@ This connector is part of [TwoGenIdentity](https://twogenidentity.com) Research,
 
 ### How it works
 
+```mermaid
+flowchart LR
+    midpoint["midPoint (IGA)<br/>users, roles and organizations"]
+    connector["OpenFGA connector"]
+    openfga["OpenFGA (ReBAC)<br/>authorization model:<br/>user, role, group, organization"]
+    midpoint --> connector --> openfga
+```
+
 When midPoint assigns the role `catalog-admin` to `anne`, the connector writes:
 
 ```
@@ -29,7 +37,7 @@ It reads, writes and deletes tuples with the [OpenFGA Java SDK](https://github.c
 
 ## Authorization model
 
-By default the connector works with this model ([model.dsl](model.dsl), [JSON](model.json)). Every type and relation name can be changed in the [configuration](#configuration), so your own model works as long as it has the same shape.
+By default the connector works with this model ([model.dsl](config/openfga/model.dsl), [JSON](config/openfga/model.json)). Every type and relation name can be changed in the [configuration](#configuration), so your own model works as long as it has the same shape.
 
 ```
 model
@@ -84,19 +92,11 @@ OpenFGA stores tuples, not objects. So in this connector, objects exist virtuall
 
 Writes are idempotent: adding a tuple that exists or removing one that is missing is not an error, so midPoint can retry and reconcile safely. Up to `maxTuplesPerWrite` tuples (100, the OpenFGA limit) are written atomically. Larger changes are sent in chunks, one after the other.
 
-## Quick start
+## Try it
 
-The demo runs midPoint and OpenFGA with the connector. Full walkthrough: [demo/README.md](demo/README.md).
+The [midpoint-openfga-workshop](https://github.com/embesozzi/midpoint-openfga-workshop) runs midPoint and OpenFGA with the connector: assign roles and organizations in midPoint, and check the results in OpenFGA.
 
-```shell
-make demo-up                                     # midPoint and OpenFGA with the connector
-make demo-assign NAME=anne ROLE=catalog-admin    # assign a role in midPoint
-make demo-check NAME=anne ROLE=catalog-admin     # check in OpenFGA: allowed
-```
-
-midPoint runs on http://localhost:8080/midpoint (`administrator` / `Secret.123`).
-
-### Build
+## Build
 
 Requires Java 17+ and Maven.
 
@@ -106,9 +106,14 @@ make build    # mvn clean package -DskipTests
 
 The connector bundle is `target/connector-openfga-<version>.jar`, with its dependencies included.
 
-### Evaluate it in your environment
+## Evaluate it in your environment
 
-The connector is experimental (see [Considerations](#considerations)): evaluate it in a test environment only. Copy the connector bundle to `icf-connectors` in the midPoint home directory and restart midPoint. The objects in [demo/midpoint/post-initial-objects](demo/midpoint/post-initial-objects) are the demo's configuration: use them as an example, not as a ready-made setup.
+The connector is experimental (see [Considerations](#considerations)): evaluate it in a test environment only.
+
+1. Copy the connector bundle to `icf-connectors` in the midPoint home directory and restart midPoint.
+2. Start from the configuration in [config](config), also published with each [release](https://github.com/embesozzi/midpoint-connector-openfga/releases):
+   * [config/midpoint](config/midpoint): the OpenFGA resource (set `apiUrl` and the store) and the **OpenFGA Role** and **OpenFGA Organization** archetypes. A role or org with one of these archetypes is provisioned to OpenFGA, and its members get `user:<name> assignee role:<role>` or `user:<name> member organization:<org>`.
+   * [config/openfga](config/openfga): the authorization model, to create your store with.
 
 In a resource definition, the connector type is `com.twogenidentity.connectors.openfga.OpenFgaConnector` (bundle `com.twogenidentity.connector-openfga`).
 

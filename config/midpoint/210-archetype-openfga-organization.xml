@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Orgs with this archetype are OpenFGA organizations:
+  - order 1: the org itself is provisioned as an OpenFGA organization entitlement (organization:<name>)
+  - order 2: members of the org get an OpenFGA account; the resource's accountOrganizations association then
+    writes user:<name> member organization:<org>
+-->
+<archetype xmlns="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
+           oid="7d5c2b0e-1f3a-4c6e-9b8d-2a4f6e8c0b12">
+    <name>OpenFGA Organization</name>
+    <archetypePolicy>
+        <display>
+            <label>OpenFGA Organization</label>
+            <pluralLabel>OpenFGA Organizations</pluralLabel>
+            <icon>
+                <cssClass>fa fa-building</cssClass>
+            </icon>
+        </display>
+    </archetypePolicy>
+    <assignment>
+        <assignmentRelation>
+            <holderType>OrgType</holderType>
+        </assignmentRelation>
+    </assignment>
+    <inducement>
+        <construction>
+            <resourceRef oid="5b0f5c44-7c1f-4b8e-9d6a-0f4a1c2e9a01"/>
+            <kind>entitlement</kind>
+            <intent>organization</intent>
+        </construction>
+    </inducement>
+    <inducement>
+        <construction>
+            <resourceRef oid="5b0f5c44-7c1f-4b8e-9d6a-0f4a1c2e9a01"/>
+            <kind>account</kind>
+            <intent>default</intent>
+        </construction>
+        <order>2</order>
+    </inducement>
+</archetype>

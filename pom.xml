@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.twogenidentity</groupId>
+    <artifactId>connector-openfga</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <name>midPoint Connector for OpenFGA</name>
+    <description>ConnId connector that manages OpenFGA relationship tuples from midPoint</description>
+    <url>https://github.com/embesozzi/midpoint-connector-openfga</url>
+
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/license/mit</url>
+        </license>
+    </licenses>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.release>17</maven.compiler.release>
+
+        <!-- The ConnId version the bundle is built against: midPoint 4.9 and 4.10 ship 1.6.0.0.
+             CI also runs the tests with 1.7.0.0 (-Dconnid.version=1.7.0.0). -->
+        <connid.version>1.6.0.0</connid.version>
+        <openfga-sdk.version>0.11.2</openfga-sdk.version>
+
+        <junit.version>5.13.4</junit.version>
+        <testcontainers.version>2.0.5</testcontainers.version>
+        <mockito.version>5.20.0</mockito.version>
+
+        <!-- OpenFGA image for the integration tests: mvn verify -Dopenfga.image=openfga/openfga:vX.Y.Z -->
+        <openfga.image>openfga/openfga:v1.23.0</openfga.image>
+        <!-- midPoint image for the end-to-end test: mvn verify -Pe2e -Dmidpoint.image=evolveum/midpoint:X.Y.Z-alpine -->
+        <midpoint.image>evolveum/midpoint:4.10.6-alpine</midpoint.image>
+        <!-- Tests by package: unit tests anywhere else (surefire), integration/ (failsafe), e2e/ (failsafe, -Pe2e) -->
+        <failsafe.tests>**/integration/**/*Test.java</failsafe.tests>
+
+        <!-- Read by ConnId to identify the bundle in midPoint -->
+        <bundle.name>${project.groupId}.${project.artifactId}</bundle.name>
+        <bundle.version>${project.version}</bundle.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.junit</groupId>
+                <artifactId>junit-bom</artifactId>
+                <version>${junit.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers-bom</artifactId>
+                <version>${testcontainers.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <!-- Provided by midPoint at runtime; never packaged in the bundle -->
+        <dependency>
+            <groupId>net.tirasa.connid</groupId>
+            <artifactId>connector-framework</artifactId>
+            <version>${connid.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Packaged in the bundle's lib/ folder, loaded by the connector's own class loader -->
+        <dependency>
+            <groupId>dev.openfga</groupId>
+            <artifactId>openfga-sdk</artifactId>
+            <version>${openfga-sdk.version}</version>
+        </dependency>
+
+        <!-- Tests -->
+        <dependency>
+            <groupId>net.tirasa.connid</groupId>
+            <artifactId>connector-framework-internal</artifactId>
+            <version>${connid.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>net.tirasa.connid</groupId>
+            <artifactId>connector-test-common</artifactId>
+            <version>${connid.version}</version>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.apache.groovy</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <version>${mockito.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-openfga</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <profiles>
+        <!-- End-to-end test with midPoint and OpenFGA: mvn verify -Pe2e -->
+        <profile>
+            <id>e2e</id>
+            <properties>
+                <failsafe.tests>**/e2e/**/*Test.java</failsafe.tests>
+            </properties>
+        </profile>
+    </profiles>
+
+    <build>
+        <finalName>${project.artifactId}-${project.version}</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.14.1</version>
+            </plugin>
+
+            <!-- Unit tests: every test outside the integration and e2e packages -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.4</version>
+                <configuration>
+                    <excludes>
+                        <exclude>**/integration/**</exclude>
+                        <exclude>**/e2e/**</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+
+            <!-- Integration tests (package integration) need Docker: they start OpenFGA with Testcontainers.
+                 The end-to-end test with midPoint (package e2e) runs instead with -Pe2e. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.5.4</version>
+                <configuration>
+                    <includes>
+                        <include>${failsafe.tests}</include>
+                    </includes>
+                    <systemPropertyVariables>
+                        <openfga.image>${openfga.image}</openfga.image>
+                        <midpoint.image>${midpoint.image}</midpoint.image>
+                    </systemPropertyVariables>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- The connector bundle: classes at the root, dependencies in lib/, ConnId headers in the manifest.
+                 It replaces the plain jar, so target/ holds a single connector-openfga-<version>.jar. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.2</version>
+                <executions>
+                    <execution>
+                        <id>default-jar</id>
+                        <phase>none</phase>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-assembly-plugin</artifactId>
+                <version>3.7.1</version>
+                <configuration>
+                    <appendAssemblyId>false</appendAssemblyId>
+                    <descriptors>
+                        <descriptor>src/main/assembly/connector.xml</descriptor>
+                    </descriptors>
+                    <archive>
+                        <index>true</index>
+                        <manifestEntries>
+                            <ConnectorBundle-FrameworkVersion>${connid.version}</ConnectorBundle-FrameworkVersion>
+                            <ConnectorBundle-Name>${bundle.name}</ConnectorBundle-Name>
+                            <ConnectorBundle-Version>${bundle.version}</ConnectorBundle-Version>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>connector-bundle</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>single</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Copies the bundle to target/icf-connectors, which the end-to-end test loads into midPoint -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.1</version>
+                <executions>
+                    <execution>
+                        <id>copy-bundle-for-midpoint</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.directory}/icf-connectors</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.build.directory}</directory>
+                                    <includes>
+                                        <include>${project.build.finalName}.jar</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

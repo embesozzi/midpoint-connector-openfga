@@ -1,0 +1,71 @@
+name: CI
+
+# Builds and tests every push to main and every pull request
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # The supported range (see Compatibility in the README): the ConnId versions of midPoint 4.10 and of newer
+    # releases, and the oldest and newest tested OpenFGA
+    strategy:
+      fail-fast: false
+      matrix:
+        connid: ['1.6.0.0', '1.7.0.0']
+        openfga: ['v1.10.0', 'v1.23.0']
+    name: test (ConnId ${{ matrix.connid }}, OpenFGA ${{ matrix.openfga }})
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+
+      # Unit tests, then integration tests with OpenFGA in Docker (Testcontainers)
+      - name: Unit and integration tests
+        run: >-
+          mvn -B verify
+          -Dconnid.version=${{ matrix.connid }}
+          -Dopenfga.image=openfga/openfga:${{ matrix.openfga }}
+
+      - name: Test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-connid-${{ matrix.connid }}-openfga-${{ matrix.openfga }}
+          path: |
+            target/surefire-reports
+            target/failsafe-reports
+
+  e2e:
+    # midPoint 4.10 with the connector, and OpenFGA: assign, unassign, reconcile and delete, checked in OpenFGA
+    name: e2e (midPoint 4.10.6, OpenFGA v1.23.0)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+
+      - name: End-to-end test
+        run: mvn -B verify -Pe2e -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: Test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-e2e
+          path: target/failsafe-reports

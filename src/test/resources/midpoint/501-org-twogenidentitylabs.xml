@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Test organization, with the OpenFGA Organization archetype: its members get user:<name> member organization:TwoGenIdentityLabs -->
+<org xmlns="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
+     oid="7d5c2b0e-0000-4000-8000-000000000501">
+    <name>TwoGenIdentityLabs</name>
+    <displayName>TwoGenIdentity Labs</displayName>
+    <assignment>
+        <targetRef oid="7d5c2b0e-1f3a-4c6e-9b8d-2a4f6e8c0b12" type="ArchetypeType"/>
+    </assignment>
+</org>
