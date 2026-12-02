@@ -7,7 +7,7 @@ This integration connects midPoint with OpenFGA, bridging identity governance wi
 
 midPoint governs identity assignments, while the integration provisions and reconciles the corresponding relationship tuples in OpenFGA, keeping runtime authorization aligned with governed access.
 
-This connector is part of [TwoGenIdentity](https://twogenidentity.com) technology stack, exploring how identity governance with midPoint and fine-grained authorization with OpenFGA can work together.
+This connector is part of the [TwoGenIdentity](https://twogenidentity.com) technology stack, exploring in this case how identity governance with midPoint and fine-grained authorization with OpenFGA can work together.
 
 ### Capabilities
 
@@ -20,10 +20,28 @@ This connector is part of [TwoGenIdentity](https://twogenidentity.com) technolog
 
 ```mermaid
 flowchart LR
-    midpoint["midPoint (IGA)<br/>users, roles and organizations"]
-    connector["OpenFGA connector"]
-    openfga["OpenFGA (ReBAC)<br/>authorization model:<br/>user, role, group, organization"]
-    midpoint --> connector --> openfga
+    subgraph IGA["Identity Governance (IGA)"]
+        MP["midPoint"]
+        U["Users"]
+        R["Roles"]
+        O["Organizations"]
+        MP --- U
+        MP --- R
+        MP --- O
+    end
+
+    C["OpenFGA Connector"]
+
+    subgraph FGA["Fine-Grained Authorization (FGA)"]
+        F["OpenFGA"]
+        T["Relationship Tuples"]
+        M["Authorization Model"]
+        F --- T
+        F --- M
+    end
+
+    MP --> C
+    C --> F
 ```
 
 When midPoint assigns the role `catalog-admin` to `anne`, the connector writes:
@@ -111,7 +129,7 @@ The connector is experimental (see [Considerations](#considerations)): evaluate 
 
 1. Copy the connector bundle to `icf-connectors` in the midPoint home directory and restart midPoint.
 2. Start from the configuration in [config](config), also published with each [release](https://github.com/embesozzi/midpoint-connector-openfga/releases):
-   * [config/midpoint](config/midpoint): the OpenFGA resource (set `apiUrl` and the store) and the **OpenFGA Role** and **OpenFGA Organization** archetypes. A role or org with one of these archetypes is provisioned to OpenFGA, and its members get `user:<name> assignee role:<role>` or `user:<name> member organization:<org>`.
+   * [config/midpoint](config/midpoint): the OpenFGA resource (set `apiUrl` and the store) and the **OpenFGA Role** and **OpenFGA Organization** archetypes. A role or org with one of these archetypes is provisioned to OpenFGA, and its members get `user:<name> assignee role:<role>` or `user:<name> member organization:<org>`. A role assigned an OpenFGA role becomes its child (role hierarchy): `role:<parent> parent role:<role>`, and OpenFGA resolves the inheritance.
    * [config/openfga](config/openfga): the authorization model, to create your store with.
 
 In a resource definition, the connector type is `com.twogenidentity.connectors.openfga.OpenFgaConnector` (bundle `com.twogenidentity.connector-openfga`).

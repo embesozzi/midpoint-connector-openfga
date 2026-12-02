@@ -114,7 +114,7 @@ public class OpenFgaConnector implements PoolableConnector, TestOp, SchemaOp, Cr
         SchemaBuilder builder = new SchemaBuilder(OpenFgaConnector.class);
         for (ClassMapping classMapping : mapping.classes()) {
             ObjectClassInfo info = objectClassInfo(classMapping);
-            LOG.ok("The constructed {0} schema (OpenFGA type {1}): {2}",
+            LOG.ok("Schema {0} (OpenFGA type {1}): {2}",
                     classMapping.objectClass().getObjectClassValue(), classMapping.fgaType(), info);
             builder.defineObjectClass(info);
         }
@@ -137,7 +137,7 @@ public class OpenFgaConnector implements PoolableConnector, TestOp, SchemaOp, Cr
         // References: one per configured relation, e.g. user.roles = the roles in user:<id> assignee role:<role>
         for (Reference reference : mapping.references(classMapping.objectClass())) {
             String target = reference.target().objectClass().getObjectClassValue();
-            LOG.ok("Schema: {0}.{1} references {2} through the relation {3}",
+            LOG.ok("Schema {0}.{1} -> {2} (relation {3})",
                     objectClass, reference.attribute(), target, reference.relation());
             builder.addAttributeInfo(new AttributeInfoBuilder(reference.attribute(), ConnectorObjectReference.class)
                     .setNativeName(reference.relation())
