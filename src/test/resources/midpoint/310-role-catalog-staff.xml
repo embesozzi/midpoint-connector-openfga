@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- midPoint business role, not synchronized to OpenFGA (no OpenFGA archetype): it induces catalog-viewer, so midPoint
+     resolves it and writes user:<name> assignee role:catalog-viewer for its holders -->
+<role xmlns="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
+      oid="7d5c2b0e-0000-4000-8000-000000000310">
+    <name>catalog-staff</name>
+    <description>Catalog staff: business role that induces catalog-viewer</description>
+    <inducement>
+        <targetRef oid="7d5c2b0e-0000-4000-8000-000000000301" type="RoleType"/>
+    </inducement>
+</role>

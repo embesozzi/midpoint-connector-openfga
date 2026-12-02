@@ -9,6 +9,8 @@
   - An account's ri:roles reference attribute holds its roles: user:<name> assignee role:<role>, and its
     ri:organizations its organizations: user:<name> member organization:<org>.
     midPoint owns these tuples (strong, non-tolerant): reconciliation removes the ones it did not grant.
+  - Role hierarchy: a role assigned an OpenFGA role is a child of it; its ri:parentRoles reference attribute holds
+    its parent roles: role:<parent> parent role:<role>. OpenFGA resolves the inheritance (assignee from parent).
   Names must be valid OpenFGA ids (no spaces, ':' or '#'); map another identifier if yours are not.
 -->
 <resource xmlns="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
@@ -241,6 +243,43 @@
                 <objectType>
                     <kind>entitlement</kind>
                     <intent>organization</intent>
+                </objectType>
+            </object>
+        </associationType>
+
+        <!-- Role hierarchy: the connector's native ri:parentRoles reference attribute on roles.
+             A role that is assigned an OpenFGA role (role to role assignment) gets role:<parent> parent role:<role> -->
+        <associationType>
+            <name>roleParentRoles</name>
+            <subject>
+                <objectType>
+                    <kind>entitlement</kind>
+                    <intent>role</intent>
+                </objectType>
+                <association>
+                    <ref>ri:parentRoles</ref>
+                    <outbound>
+                        <name>role-parent-roles-outbound</name>
+                        <strength>strong</strength>
+                        <expression>
+                            <associationConstruction>
+                                <objectRef>
+                                    <mapping>
+                                        <expression>
+                                            <associationFromLink/>
+                                        </expression>
+                                    </mapping>
+                                </objectRef>
+                            </associationConstruction>
+                        </expression>
+                    </outbound>
+                    <tolerant>false</tolerant>
+                </association>
+            </subject>
+            <object>
+                <objectType>
+                    <kind>entitlement</kind>
+                    <intent>role</intent>
                 </objectType>
             </object>
         </associationType>

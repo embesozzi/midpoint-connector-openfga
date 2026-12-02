@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Test user, without roles: the e2e test uses him for business roles and the role hierarchy -->
+<user xmlns="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
+      oid="7d5c2b0e-0000-4000-8000-000000000402">
+    <name>bob</name>
+    <givenName>Bob</givenName>
+    <familyName>Jones</familyName>
+    <fullName>Bob Jones</fullName>
+</user>

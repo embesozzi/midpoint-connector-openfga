@@ -63,7 +63,11 @@ class MidPointProvisioningTest {
     static final String ROLE_CATALOG_VIEWER = "7d5c2b0e-0000-4000-8000-000000000301";
     static final String ROLE_CATALOG_EDITOR = "7d5c2b0e-0000-4000-8000-000000000302";
     static final String ROLE_CATALOG_ADMIN = "7d5c2b0e-0000-4000-8000-000000000303";
+    static final String ROLE_CATALOG_MANAGER = "7d5c2b0e-0000-4000-8000-000000000300";
+    static final String ROLE_CATALOG_DIRECTOR = "7d5c2b0e-0000-4000-8000-000000000304";
+    static final String ROLE_CATALOG_STAFF = "7d5c2b0e-0000-4000-8000-000000000310";
     static final String USER_ANNE = "7d5c2b0e-0000-4000-8000-000000000401";
+    static final String USER_BOB = "7d5c2b0e-0000-4000-8000-000000000402";
     static final String ORG_TWOGENIDENTITY_LABS = "7d5c2b0e-0000-4000-8000-000000000501";
 
     static final Network NETWORK = Network.newNetwork();
@@ -175,22 +179,35 @@ class MidPointProvisioningTest {
 
     /** Assigns a role (RoleType) or an org (OrgType) to the user. */
     private static void assign(String userOid, String targetOid, String targetType) throws Exception {
-        modifyAssignment(userOid, "add", targetOid, targetType);
+        modifyAssignment("/users/" + userOid, "add", targetOid, targetType);
     }
 
     /** Removes the user's assignment to the role (RoleType) or org (OrgType). */
     private static void unassign(String userOid, String targetOid, String targetType) throws Exception {
-        modifyAssignment(userOid, "delete", targetOid, targetType);
+        modifyAssignment("/users/" + userOid, "delete", targetOid, targetType);
     }
 
-    /** midPoint REST: PATCH /users/{oid} with an objectModification on "assignment" (docs: "Modify user, assign role"). */
-    private static void modifyAssignment(String userOid, String modificationType, String targetOid, String targetType)
+    /** Role hierarchy: assigns the parent role to the role, which becomes its child. */
+    private static void addParentRole(String roleOid, String parentRoleOid) throws Exception {
+        modifyAssignment("/roles/" + roleOid, "add", parentRoleOid, "RoleType");
+    }
+
+    /** Role hierarchy: removes the role's assignment to the parent role. */
+    private static void removeParentRole(String roleOid, String parentRoleOid) throws Exception {
+        modifyAssignment("/roles/" + roleOid, "delete", parentRoleOid, "RoleType");
+    }
+
+    /**
+     * midPoint REST: PATCH /users/{oid} or /roles/{oid} with an objectModification on "assignment"
+     * (docs: "Modify user, assign role").
+     */
+    private static void modifyAssignment(String objectPath, String modificationType, String targetOid, String targetType)
             throws Exception {
         Map<String, Object> modification = Map.of("objectModification", Map.of("itemDelta", Map.of(
                 "modificationType", modificationType,
                 "path", "assignment",
                 "value", Map.of("targetRef", Map.of("oid", targetOid, "type", targetType)))));
-        ok(rest("PATCH", "/users/" + userOid, new String(JSON.writeValueAsBytes(modification), StandardCharsets.UTF_8)));
+        ok(rest("PATCH", objectPath, new String(JSON.writeValueAsBytes(modification), StandardCharsets.UTF_8)));
     }
 
     // OpenFGA
@@ -316,5 +333,69 @@ class MidPointProvisioningTest {
         ok(rest("DELETE", "/users/" + anneOid, null));
         assertEquals(Set.of(), tuples());
         assertFalse(check("user:anne", "assignee", "role:catalog-viewer"));
+    }
+
+    @Test
+    @Order(9)
+    void businessRoleIsResolvedByMidPoint() throws Exception {
+        // catalog-staff is a midPoint business role (no OpenFGA archetype) that induces catalog-viewer:
+        // midPoint resolves it and writes the induced role for bob; OpenFGA never sees catalog-staff
+        assign(USER_BOB, ROLE_CATALOG_STAFF, "RoleType");
+        assertEquals(Set.of("user:bob assignee role:catalog-viewer"), tuples());
+        assertTrue(check("user:bob", "assignee", "role:catalog-viewer"));
+
+        unassign(USER_BOB, ROLE_CATALOG_STAFF, "RoleType");
+        assertEquals(Set.of(), tuples());
+        assertFalse(check("user:bob", "assignee", "role:catalog-viewer"));
+    }
+
+    @Test
+    @Order(10)
+    void roleHierarchyIsResolvedByOpenFga() throws Exception {
+        // catalog-editor becomes a child of the functional role catalog-manager
+        addParentRole(ROLE_CATALOG_EDITOR, ROLE_CATALOG_MANAGER);
+        assertEquals(Set.of("role:catalog-manager parent role:catalog-editor"), tuples());
+
+        // bob gets the functional role only; OpenFGA resolves catalog-editor through the hierarchy
+        assign(USER_BOB, ROLE_CATALOG_MANAGER, "RoleType");
+        assertEquals(Set.of("role:catalog-manager parent role:catalog-editor",
+                "user:bob assignee role:catalog-manager"), tuples());
+        assertTrue(check("user:bob", "assignee", "role:catalog-editor"));
+
+        // Changing the hierarchy is immediate: no recompute of the role's holders
+        removeParentRole(ROLE_CATALOG_EDITOR, ROLE_CATALOG_MANAGER);
+        assertEquals(Set.of("user:bob assignee role:catalog-manager"), tuples());
+        assertFalse(check("user:bob", "assignee", "role:catalog-editor"));
+
+        addParentRole(ROLE_CATALOG_EDITOR, ROLE_CATALOG_MANAGER);
+        assertTrue(check("user:bob", "assignee", "role:catalog-editor"));
+    }
+
+    @Test
+    @Order(11)
+    void roleHierarchyHasSeveralLevels() throws Exception {
+        // catalog-director > catalog-manager > catalog-editor
+        addParentRole(ROLE_CATALOG_MANAGER, ROLE_CATALOG_DIRECTOR);
+        assertTrue(tuples().contains("role:catalog-director parent role:catalog-manager"));
+
+        // Inheritance flows down only: bob (catalog-manager) does not get catalog-director
+        assertFalse(check("user:bob", "assignee", "role:catalog-director"));
+
+        unassign(USER_BOB, ROLE_CATALOG_MANAGER, "RoleType");
+        assign(USER_BOB, ROLE_CATALOG_DIRECTOR, "RoleType");
+        assertEquals(Set.of("role:catalog-director parent role:catalog-manager",
+                "role:catalog-manager parent role:catalog-editor",
+                "user:bob assignee role:catalog-director"), tuples());
+        assertTrue(check("user:bob", "assignee", "role:catalog-manager"));
+        assertTrue(check("user:bob", "assignee", "role:catalog-editor"));
+    }
+
+    @Test
+    @Order(12)
+    void deletingARoleRemovesEveryTupleThatMentionsIt() throws Exception {
+        // catalog-manager is in the middle of the hierarchy: both of its parent tuples go
+        ok(rest("DELETE", "/roles/" + ROLE_CATALOG_MANAGER, null));
+        assertEquals(Set.of("user:bob assignee role:catalog-director"), tuples());
+        assertFalse(check("user:bob", "assignee", "role:catalog-editor"));
     }
 }
