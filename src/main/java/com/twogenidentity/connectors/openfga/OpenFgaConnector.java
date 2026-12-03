@@ -7,6 +7,7 @@ import com.twogenidentity.connectors.openfga.mapping.OpenFgaMapping;
 import com.twogenidentity.connectors.openfga.search.OpenFgaFilterTranslator;
 import dev.openfga.sdk.api.model.AuthorizationModel;
 import dev.openfga.sdk.api.model.TupleKey;
+import org.identityconnectors.common.StringUtil;
 import org.identityconnectors.common.logging.Log;
 import org.identityconnectors.framework.common.exceptions.InvalidAttributeValueException;
 import org.identityconnectors.framework.common.objects.Attribute;
@@ -104,6 +105,12 @@ public class OpenFgaConnector implements PoolableConnector, TestOp, SchemaOp, Cr
         AuthorizationModel model = service.readModel();
         OpenFgaService.checkModel(model, mapping);
         service.checkIdempotentWrites(mapping.references(new ObjectClass(OpenFgaMapping.USER)).get(0));
+        if (StringUtil.isBlank(configuration.getAuthorizationModelId())) {
+            // Not an error: the latest model is fine to start with, but a new model would apply at once
+            LOG.warn("authorizationModelId is empty: using the store''s latest model {0}. "
+                    + "Set authorizationModelId to pin it, so that a new model applies only when you change it",
+                    model.getId());
+        }
         LOG.ok("Test passed: store, model {0} and idempotent writes", model.getId());
     }
 
