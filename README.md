@@ -141,7 +141,7 @@ In a resource definition, the connector type is `com.twogenidentity.connectors.o
 | `apiUrl` | Base URL of the OpenFGA HTTP API | required |
 | `storeId` | Store id. Set this or `storeName` | |
 | `storeName` | Store name, looked up once. Exactly one store must have it | |
-| `authorizationModelId` | Authorization model to use | latest model of the store |
+| `authorizationModelId` | Authorization model to use. Pin it outside test environments: see [Deployment guidance](#deployment-guidance) | latest model of the store |
 | `connectTimeoutSeconds` | Connection timeout | `10` |
 | `readTimeoutSeconds` | Response timeout | `30` |
 | `maxTuplesPerWrite` | Tuples per write request, at most 100 | `100` |
@@ -188,6 +188,15 @@ Each relation must accept the other type directly in your model, for example `de
 * **Ids:** OpenFGA ids cannot contain spaces, `:` or `#`. The connector rejects such values with a clear error; map an identifier without them in midPoint.
 * **Rename:** not supported, since it would mean rewriting every tuple of the object.
 * **Live sync:** not supported yet.
+
+## Deployment guidance
+
+Decisions to make before you connect midPoint to an OpenFGA store that applications rely on.
+
+* **Pin the authorization model.** With `authorizationModelId` empty, the connector uses the store's latest model, so a newly written model applies at once. Set `authorizationModelId` to the model you tested with, and change it when you roll out a new model. The resource test warns in the midPoint log while it is empty.
+* **Choose compatible identifiers.** OpenFGA IDs cannot contain spaces, : or #. The connector configuration maps midPoint's name attribute, so keep names compatible or map a technical identifier instead, such as a role's identifier.
+* **Consider reconciliation scale.** Listing all users or roles reads every tuple in the store. Keep allowFullSearch set to false for large stores, and correct drift using a recomputation task with the reconcile option over midPoint's users, which reads only their own tuples.
+* **Define drift management.** Reconciliation removes tuples midPoint did not grant, but it leaves an unlinked shadow for a role unknown to midPoint and does not touch tuples belonging to users unknown to midPoint. If the store must contain only users managed by midPoint, configure an unmatched reaction (for example, deleteResourceObject) on the account type and periodically clean up orphaned shadows.
 
 ## Testing
 
