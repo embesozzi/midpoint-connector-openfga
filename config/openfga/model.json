@@ -30,11 +30,21 @@
       "relations": {
         "member": {
           "this": {}
+        },
+        "manager": {
+          "this": {}
         }
       },
       "metadata": {
         "relations": {
           "member": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "manager": {
             "directly_related_user_types": [
               {
                 "type": "user"

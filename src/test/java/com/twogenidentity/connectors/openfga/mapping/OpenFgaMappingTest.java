@@ -51,6 +51,22 @@ class OpenFgaMappingTest {
     }
 
     @Test
+    void managedOrganizationsOnlyWhenItsRelationIsSet() {
+        assertTrue(mapping.reference(Fixtures.USER, "managedOrganizations").isEmpty(), "off by default");
+
+        OpenFgaConfiguration config = Fixtures.config();
+        config.setUserManagedOrganizationsRelation("manager");
+        OpenFgaMapping withManager = new OpenFgaMapping(config);
+        OpenFgaMapping.Reference managed = withManager.reference(Fixtures.USER, "managedOrganizations").orElseThrow();
+        assertTuple("user:anne", "manager", "organization:acme", managed.tuple("anne", "acme"));
+
+        // Same tuple types as organizations: the relation tells them apart
+        TupleKey member = new TupleKey().user("user:anne").relation("member")._object("organization:acme");
+        assertTrue(managed.match(member).isEmpty());
+        assertArrayEquals(new String[]{"anne", "acme"}, managed.match(managed.tuple("anne", "acme")).orElseThrow());
+    }
+
+    @Test
     void groupsAndOrganizationsHaveNoReferences() {
         assertTrue(mapping.references(Fixtures.GROUP).isEmpty());
         assertTrue(mapping.references(Fixtures.ORGANIZATION).isEmpty());

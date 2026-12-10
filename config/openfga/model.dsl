@@ -10,6 +10,7 @@ type group
 type organization
   relations
     define member: [user]
+    define manager: [user]
 
 type role
   relations
