@@ -241,10 +241,6 @@ class ConnectorOperationsTest {
 
     @Test
     void managedOrganizationsAreKeptApartFromMembership() throws Exception {
-        OpenFgaConfiguration config = config();
-        config.setUserManagedOrganizationsRelation("manager");
-        connector = facade(config);
-
         connector.create(Fixtures.USER, Set.of(new Name("bob"),
                 refs("organizations", Fixtures.ORGANIZATION, "acme"),
                 refs("managedOrganizations", Fixtures.ORGANIZATION, "acme")), null);
@@ -264,12 +260,6 @@ class ConnectorOperationsTest {
                 List.of(Fixtures.ref(Fixtures.ORGANIZATION, "acme")), List.of())), null);
         connector.delete(Fixtures.USER, new Uid("bob"), null);
         assertEquals(Set.of(), tuples());
-    }
-
-    @Test
-    void managedOrganizationsIsNotInTheSchemaByDefault() {
-        assertTrue(connector.schema().findObjectClassInfo("user").getAttributeInfo().stream()
-                .noneMatch(a -> a.getName().equals("managedOrganizations")));
     }
 
     @Test

@@ -89,7 +89,7 @@ Each object class stands for an OpenFGA type. Its reference attributes stand for
 | `user` | `user` | account of a user | `roles` → `role` | `user:anne assignee role:editor` |
 | | | | `groups` → `group` | `user:anne assignee group:analysts` |
 | | | | `organizations` → `organization` | `user:anne member organization:acme` |
-| | | | `managedOrganizations` → `organization` (optional) | `user:anne manager organization:acme` |
+| | | | `managedOrganizations` → `organization` | `user:anne manager organization:acme` |
 | `role` | `role` | entitlement (role) | `parentRoles` → `role` | `role:catalog-admin parent role:catalog-viewer` |
 | | | | `groups` → `group` | `group:analysts parent_group role:catalog-viewer` |
 | `group` | `group` | entitlement | | |
@@ -173,7 +173,7 @@ Use the method that matches your OpenFGA server's [authentication](https://openf
 | `userOrganizationsRelation` | `user:<account> <relation> organization:<org>` | `member` |
 | `roleParentRolesRelation` | `role:<parent> <relation> role:<role>` | `parent` |
 | `roleGroupsRelation` | `group:<group> <relation> role:<role>` | `parent_group` |
-| `userManagedOrganizationsRelation` | `user:<account> <relation> organization:<org>` (optional) | empty |
+| `userManagedOrganizationsRelation` | `user:<account> <relation> organization:<org>` | `manager` |
 
 Each relation must accept the other type directly in your model, for example `define assignee: [user]` on `role`.
 

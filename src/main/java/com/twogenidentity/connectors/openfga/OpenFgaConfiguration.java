@@ -52,8 +52,7 @@ public class OpenFgaConfiguration extends AbstractConfiguration {
     private String userOrganizationsRelation = "member";
     private String roleParentRolesRelation = "parent";
     private String roleGroupsRelation = "parent_group";
-    // Optional: empty means accounts have no managedOrganizations reference
-    private String userManagedOrganizationsRelation;
+    private String userManagedOrganizationsRelation = "manager";
 
     @Override
     public void validate() {
@@ -98,24 +97,17 @@ public class OpenFgaConfiguration extends AbstractConfiguration {
                 {userType, "userType"}, {roleType, "roleType"}, {groupType, "groupType"},
                 {organizationType, "organizationType"}, {userRolesRelation, "userRolesRelation"},
                 {userGroupsRelation, "userGroupsRelation"}, {userOrganizationsRelation, "userOrganizationsRelation"},
-                {roleParentRolesRelation, "roleParentRolesRelation"}, {roleGroupsRelation, "roleGroupsRelation"}}) {
+                {roleParentRolesRelation, "roleParentRolesRelation"}, {roleGroupsRelation, "roleGroupsRelation"},
+                {userManagedOrganizationsRelation, "userManagedOrganizationsRelation"}}) {
             required(name[0], name[1]);
-            checkName(name[0], name[1]);
-        }
-
-        if (StringUtil.isNotBlank(userManagedOrganizationsRelation)) {
-            checkName(userManagedOrganizationsRelation, "userManagedOrganizationsRelation");
-            // Two references with the same tuple shape could not be told apart when reading tuples
-            if (userManagedOrganizationsRelation.trim().equals(userOrganizationsRelation.trim())) {
-                throw new ConfigurationException(
-                        "userManagedOrganizationsRelation must differ from userOrganizationsRelation");
+            if (!name[0].trim().matches("[^:#@\\s]+")) {
+                throw new ConfigurationException(name[1] + " must not contain ':', '#', '@' or spaces");
             }
         }
-    }
 
-    private static void checkName(String value, String property) {
-        if (!value.trim().matches("[^:#@\\s]+")) {
-            throw new ConfigurationException(property + " must not contain ':', '#', '@' or spaces");
+        // Both are user -> organization tuples: only the relation tells a manager from a member
+        if (userManagedOrganizationsRelation.trim().equals(userOrganizationsRelation.trim())) {
+            throw new ConfigurationException("userManagedOrganizationsRelation must differ from userOrganizationsRelation");
         }
     }
 

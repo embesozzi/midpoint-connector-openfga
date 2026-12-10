@@ -35,13 +35,8 @@ class OpenFgaConfigurationTest {
     }
 
     @Test
-    void managedOrganizationsRelationIsOptional() {
-        assertEquals(null, Fixtures.config().getUserManagedOrganizationsRelation());
-
-        OpenFgaConfiguration config = Fixtures.config();
-        config.setUserManagedOrganizationsRelation("manager");
-        assertDoesNotThrow(config::validate);
-
+    void managedOrganizationsRelationMustDifferFromMembership() {
+        assertEquals("manager", Fixtures.config().getUserManagedOrganizationsRelation());
         assertTrue(invalid(c -> c.setUserManagedOrganizationsRelation("org#manager"))
                 .startsWith("userManagedOrganizationsRelation must not contain"));
         assertEquals("userManagedOrganizationsRelation must differ from userOrganizationsRelation",

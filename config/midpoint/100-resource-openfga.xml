@@ -37,8 +37,6 @@
         <icfc:configurationProperties>
             <cfg:apiUrl>http://openfga:8080</cfg:apiUrl>
             <cfg:storeName>midpoint</cfg:storeName>
-            <!-- Managers of an OpenFGA organization: user:<name> manager organization:<org> (accountManagedOrganizations) -->
-            <cfg:userManagedOrganizationsRelation>manager</cfg:userManagedOrganizationsRelation>
             <!-- To list the resource's accounts and entitlements, and to reconcile the whole resource
                  (reads every tuple of the store; keep it off on large stores and reconcile users instead):
             <cfg:allowFullSearch>true</cfg:allowFullSearch>
