@@ -11,7 +11,7 @@ This connector is part of the [TwoGenIdentity](https://twogenidentity.com) techn
 
 ### Capabilities
 
-- Access provisioning: Synchronize role assignments, group memberships, organization memberships, and role hierarchies.
+- Access provisioning: Synchronize role assignments, group memberships, organization memberships and managers, and role hierarchies.
 - Reconciliation: Detect and correct differences between governed assignments and connector-managed relationships in OpenFGA.
 - Flexible model mapping: Configure OpenFGA types and relations to match your authorization model.
 - Shared store support: Preserve relationships managed by other applications.
@@ -69,6 +69,7 @@ type group
 type organization
   relations
     define member: [user]
+    define manager: [user]
 
 type role
   relations
@@ -88,6 +89,7 @@ Each object class stands for an OpenFGA type. Its reference attributes stand for
 | `user` | `user` | account of a user | `roles` → `role` | `user:anne assignee role:editor` |
 | | | | `groups` → `group` | `user:anne assignee group:analysts` |
 | | | | `organizations` → `organization` | `user:anne member organization:acme` |
+| | | | `managedOrganizations` → `organization` | `user:anne manager organization:acme` |
 | `role` | `role` | entitlement (role) | `parentRoles` → `role` | `role:catalog-admin parent role:catalog-viewer` |
 | | | | `groups` → `group` | `group:analysts parent_group role:catalog-viewer` |
 | `group` | `group` | entitlement | | |
@@ -129,7 +131,7 @@ The connector is experimental (see [Considerations](#considerations)): evaluate 
 
 1. Copy the connector bundle to `icf-connectors` in the midPoint home directory and restart midPoint.
 2. Start from the configuration in [config](config), also published with each [release](https://github.com/embesozzi/midpoint-connector-openfga/releases):
-   * [config/midpoint](config/midpoint): the OpenFGA resource (set `apiUrl` and the store) and the **OpenFGA Role** and **OpenFGA Organization** archetypes. A role or org with one of these archetypes is provisioned to OpenFGA, and its members get `user:<name> assignee role:<role>` or `user:<name> member organization:<org>`. A role assigned an OpenFGA role becomes its child (role hierarchy): `role:<parent> parent role:<role>`, and OpenFGA resolves the inheritance.
+   * [config/midpoint](config/midpoint): the OpenFGA resource (set `apiUrl` and the store) and the **OpenFGA Role** and **OpenFGA Organization** archetypes. A role or org with one of these archetypes is provisioned to OpenFGA, and its members get `user:<name> assignee role:<role>` or `user:<name> member organization:<org>`. Org managers also get `user:<name> manager organization:<org>`. A role assigned an OpenFGA role becomes its child (role hierarchy): `role:<parent> parent role:<role>`, and OpenFGA resolves the inheritance.
    * [config/openfga](config/openfga): the authorization model, to create your store with.
 
 In a resource definition, the connector type is `com.twogenidentity.connectors.openfga.OpenFgaConnector` (bundle `com.twogenidentity.connector-openfga`).
@@ -171,6 +173,7 @@ Use the method that matches your OpenFGA server's [authentication](https://openf
 | `userOrganizationsRelation` | `user:<account> <relation> organization:<org>` | `member` |
 | `roleParentRolesRelation` | `role:<parent> <relation> role:<role>` | `parent` |
 | `roleGroupsRelation` | `group:<group> <relation> role:<role>` | `parent_group` |
+| `userManagedOrganizationsRelation` | `user:<account> <relation> organization:<org>` | `manager` |
 
 Each relation must accept the other type directly in your model, for example `define assignee: [user]` on `role`.
 
@@ -188,6 +191,7 @@ Each relation must accept the other type directly in your model, for example `de
 * **Ids:** OpenFGA ids cannot contain spaces, `:` or `#`. The connector rejects such values with a clear error; map an identifier without them in midPoint.
 * **Rename:** not supported, since it would mean rewriting every tuple of the object.
 * **Live sync:** not supported yet.
+* **Owner and approver:** not provisioned, since midPoint uses them for governance, not access. Use a role such as `catalog-admin` instead.
 
 ## Deployment guidance
 

@@ -240,6 +240,29 @@ class ConnectorOperationsTest {
     }
 
     @Test
+    void managedOrganizationsAreKeptApartFromMembership() throws Exception {
+        connector.create(Fixtures.USER, Set.of(new Name("bob"),
+                refs("organizations", Fixtures.ORGANIZATION, "acme"),
+                refs("managedOrganizations", Fixtures.ORGANIZATION, "acme")), null);
+        assertEquals(Set.of("user:bob member organization:acme", "user:bob manager organization:acme"), tuples());
+
+        ConnectorObject bob = get(Fixtures.USER, "bob");
+        assertEquals(Set.of("acme"), refIds(bob, "organizations"));
+        assertEquals(Set.of("acme"), refIds(bob, "managedOrganizations"));
+
+        // No longer manager: the membership stays
+        connector.updateDelta(Fixtures.USER, new Uid("bob"), Set.of(AttributeDeltaBuilder.build("managedOrganizations",
+                List.of(), List.of(Fixtures.ref(Fixtures.ORGANIZATION, "acme")))), null);
+        assertEquals(Set.of("user:bob member organization:acme"), tuples());
+
+        // Manager again, then deleting the account removes both shapes
+        connector.updateDelta(Fixtures.USER, new Uid("bob"), Set.of(AttributeDeltaBuilder.build("managedOrganizations",
+                List.of(Fixtures.ref(Fixtures.ORGANIZATION, "acme")), List.of())), null);
+        connector.delete(Fixtures.USER, new Uid("bob"), null);
+        assertEquals(Set.of(), tuples());
+    }
+
+    @Test
     void updateAddsRemovesAndReplaces() throws Exception {
         connector.create(Fixtures.USER, Set.of(new Name("anne"), refs("roles", Fixtures.ROLE, "viewer", "editor")), null);
 

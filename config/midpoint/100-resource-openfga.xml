@@ -9,6 +9,8 @@
   - An account's ri:roles reference attribute holds its roles: user:<name> assignee role:<role>, and its
     ri:organizations its organizations: user:<name> member organization:<org>.
     midPoint owns these tuples (strong, non-tolerant): reconciliation removes the ones it did not grant.
+  - Org managers (relation org:manager) are members too, and their ri:managedOrganizations reference attribute holds
+    the orgs they manage: user:<name> manager organization:<org>. org:owner and org:approver are not provisioned.
   - Role hierarchy: a role assigned an OpenFGA role is a child of it; its ri:parentRoles reference attribute holds
     its parent roles: role:<parent> parent role:<role>. OpenFGA resolves the inheritance (assignee from parent).
   Names must be valid OpenFGA ids (no spaces, ':' or '#'); map another identifier if yours are not.
@@ -236,6 +238,28 @@
                             </associationConstruction>
                         </expression>
                     </outbound>
+                    <tolerant>false</tolerant>
+                </association>
+            </subject>
+            <object>
+                <objectType>
+                    <kind>entitlement</kind>
+                    <intent>organization</intent>
+                </objectType>
+            </object>
+        </associationType>
+
+        <!-- Organization managers: the connector's native ri:managedOrganizations reference attribute on accounts.
+             No outbound here: the OpenFGA Organization archetype's manager-only inducement provides the value. -->
+        <associationType>
+            <name>accountManagedOrganizations</name>
+            <subject>
+                <objectType>
+                    <kind>account</kind>
+                    <intent>default</intent>
+                </objectType>
+                <association>
+                    <ref>ri:managedOrganizations</ref>
                     <tolerant>false</tolerant>
                 </association>
             </subject>

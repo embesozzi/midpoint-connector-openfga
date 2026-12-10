@@ -69,7 +69,7 @@ class OpenFgaConnectorTest {
 
         Map<String, AttributeInfo> account = classes.get("user").getAttributeInfo().stream()
                 .collect(Collectors.toMap(AttributeInfo::getName, a -> a));
-        assertEquals(Set.of("__UID__", "__NAME__", "roles", "groups", "organizations"), account.keySet());
+        assertEquals(Set.of("__UID__", "__NAME__", "roles", "groups", "organizations", "managedOrganizations"), account.keySet());
         AttributeInfo roles = account.get("roles");
         assertEquals(ConnectorObjectReference.class, roles.getType());
         assertTrue(roles.isMultiValued());

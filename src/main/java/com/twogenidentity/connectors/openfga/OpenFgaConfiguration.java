@@ -52,6 +52,7 @@ public class OpenFgaConfiguration extends AbstractConfiguration {
     private String userOrganizationsRelation = "member";
     private String roleParentRolesRelation = "parent";
     private String roleGroupsRelation = "parent_group";
+    private String userManagedOrganizationsRelation = "manager";
 
     @Override
     public void validate() {
@@ -96,11 +97,17 @@ public class OpenFgaConfiguration extends AbstractConfiguration {
                 {userType, "userType"}, {roleType, "roleType"}, {groupType, "groupType"},
                 {organizationType, "organizationType"}, {userRolesRelation, "userRolesRelation"},
                 {userGroupsRelation, "userGroupsRelation"}, {userOrganizationsRelation, "userOrganizationsRelation"},
-                {roleParentRolesRelation, "roleParentRolesRelation"}, {roleGroupsRelation, "roleGroupsRelation"}}) {
+                {roleParentRolesRelation, "roleParentRolesRelation"}, {roleGroupsRelation, "roleGroupsRelation"},
+                {userManagedOrganizationsRelation, "userManagedOrganizationsRelation"}}) {
             required(name[0], name[1]);
             if (!name[0].trim().matches("[^:#@\\s]+")) {
                 throw new ConfigurationException(name[1] + " must not contain ':', '#', '@' or spaces");
             }
+        }
+
+        // Both are user -> organization tuples: only the relation tells a manager from a member
+        if (userManagedOrganizationsRelation.trim().equals(userOrganizationsRelation.trim())) {
+            throw new ConfigurationException("userManagedOrganizationsRelation must differ from userOrganizationsRelation");
         }
     }
 
@@ -358,5 +365,16 @@ public class OpenFgaConfiguration extends AbstractConfiguration {
 
     public void setRoleGroupsRelation(String roleGroupsRelation) {
         this.roleGroupsRelation = roleGroupsRelation;
+    }
+
+    @ConfigurationProperty(order = 35,
+            displayMessageKey = "userManagedOrganizationsRelation.display",
+            helpMessageKey = "userManagedOrganizationsRelation.help")
+    public String getUserManagedOrganizationsRelation() {
+        return userManagedOrganizationsRelation;
+    }
+
+    public void setUserManagedOrganizationsRelation(String userManagedOrganizationsRelation) {
+        this.userManagedOrganizationsRelation = userManagedOrganizationsRelation;
     }
 }

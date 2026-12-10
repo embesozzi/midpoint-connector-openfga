@@ -29,6 +29,7 @@ public final class OpenFgaMapping {
     public static final String ATTR_GROUPS = "groups";
     public static final String ATTR_ORGANIZATIONS = "organizations";
     public static final String ATTR_PARENT_ROLES = "parentRoles";
+    public static final String ATTR_MANAGED_ORGANIZATIONS = "managedOrganizations";
 
     /** A connector object class and the OpenFGA type it stands for. */
     public record ClassMapping(ObjectClass objectClass, String fgaType) {
@@ -105,7 +106,9 @@ public final class OpenFgaMapping {
                 user.objectClass(), List.of(
                         new Reference(ATTR_ROLES, user, role, config.getUserRolesRelation().trim(), true),
                         new Reference(ATTR_GROUPS, user, group, config.getUserGroupsRelation().trim(), true),
-                        new Reference(ATTR_ORGANIZATIONS, user, organization, config.getUserOrganizationsRelation().trim(), true)),
+                        new Reference(ATTR_ORGANIZATIONS, user, organization, config.getUserOrganizationsRelation().trim(), true),
+                        new Reference(ATTR_MANAGED_ORGANIZATIONS, user, organization,
+                                config.getUserManagedOrganizationsRelation().trim(), true)),
                 role.objectClass(), List.of(
                         new Reference(ATTR_PARENT_ROLES, role, role, config.getRoleParentRolesRelation().trim(), false),
                         new Reference(ATTR_GROUPS, role, group, config.getRoleGroupsRelation().trim(), false)),

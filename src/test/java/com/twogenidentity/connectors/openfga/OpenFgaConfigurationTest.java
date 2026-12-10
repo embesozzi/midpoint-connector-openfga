@@ -35,6 +35,15 @@ class OpenFgaConfigurationTest {
     }
 
     @Test
+    void managedOrganizationsRelationMustDifferFromMembership() {
+        assertEquals("manager", Fixtures.config().getUserManagedOrganizationsRelation());
+        assertTrue(invalid(c -> c.setUserManagedOrganizationsRelation("org#manager"))
+                .startsWith("userManagedOrganizationsRelation must not contain"));
+        assertEquals("userManagedOrganizationsRelation must differ from userOrganizationsRelation",
+                invalid(c -> c.setUserManagedOrganizationsRelation("member")));
+    }
+
+    @Test
     void apiUrlIsRequiredAndMustBeHttp() {
         assertEquals("Missing setting apiUrl", invalid(c -> c.setApiUrl(" ")));
         assertTrue(invalid(c -> c.setApiUrl("ftp://openfga")).contains("http or https"));

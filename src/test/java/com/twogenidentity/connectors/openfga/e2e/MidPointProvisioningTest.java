@@ -203,11 +203,25 @@ class MidPointProvisioningTest {
      */
     private static void modifyAssignment(String objectPath, String modificationType, String targetOid, String targetType)
             throws Exception {
+        modifyAssignment(objectPath, modificationType, Map.of("oid", targetOid, "type", targetType));
+    }
+
+    private static void modifyAssignment(String objectPath, String modificationType, Map<String, String> targetRef)
+            throws Exception {
         Map<String, Object> modification = Map.of("objectModification", Map.of("itemDelta", Map.of(
                 "modificationType", modificationType,
                 "path", "assignment",
-                "value", Map.of("targetRef", Map.of("oid", targetOid, "type", targetType)))));
+                "value", Map.of("targetRef", targetRef))));
         ok(rest("PATCH", objectPath, new String(JSON.writeValueAsBytes(modification), StandardCharsets.UTF_8)));
+    }
+
+    /** midPoint's org:manager relation, as a QName in midPoint JSON (namespace#localPart). */
+    static final String ORG_MANAGER = "http://midpoint.evolveum.com/xml/ns/public/common/org-3#manager";
+
+    /** Assigns the org to the user as its manager (relation org:manager), or removes that assignment. */
+    private static void modifyManager(String userOid, String modificationType, String orgOid) throws Exception {
+        modifyAssignment("/users/" + userOid, modificationType,
+                Map.of("oid", orgOid, "type", "OrgType", "relation", ORG_MANAGER));
     }
 
     // OpenFGA
@@ -397,5 +411,21 @@ class MidPointProvisioningTest {
         ok(rest("DELETE", "/roles/" + ROLE_CATALOG_MANAGER, null));
         assertEquals(Set.of("user:bob assignee role:catalog-director"), tuples());
         assertFalse(check("user:bob", "assignee", "role:catalog-editor"));
+    }
+
+    @Test
+    @Order(13)
+    void organizationManagerIsProvisionedAsManagerAndMember() throws Exception {
+        // org:manager is a member kind in midPoint: a manager is also a member. Plain members get no manager tuple
+        // (organizationMembershipIsProvisionedToo checks the exact tuples of a member)
+        modifyManager(USER_BOB, "add", ORG_TWOGENIDENTITY_LABS);
+        assertEquals(Set.of("user:bob assignee role:catalog-director",
+                "user:bob member organization:TwoGenIdentityLabs",
+                "user:bob manager organization:TwoGenIdentityLabs"), tuples());
+        assertTrue(check("user:bob", "manager", "organization:TwoGenIdentityLabs"));
+
+        modifyManager(USER_BOB, "delete", ORG_TWOGENIDENTITY_LABS);
+        assertEquals(Set.of("user:bob assignee role:catalog-director"), tuples());
+        assertFalse(check("user:bob", "manager", "organization:TwoGenIdentityLabs"));
     }
 }
