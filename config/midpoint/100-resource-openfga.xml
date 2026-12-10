@@ -250,9 +250,7 @@
         </associationType>
 
         <!-- Organization managers: the connector's native ri:managedOrganizations reference attribute on accounts.
-             A user assigned an OpenFGA organization with relation org:manager is also a member (midPoint processes
-             org:manager as membership), so the account construction of the org's archetype runs for him as for any
-             member. This association takes only the orgs whose assignment has the org:manager relation. -->
+             No outbound here: the OpenFGA Organization archetype's manager-only inducement provides the value. -->
         <associationType>
             <name>accountManagedOrganizations</name>
             <subject>
@@ -262,33 +260,6 @@
                 </objectType>
                 <association>
                     <ref>ri:managedOrganizations</ref>
-                    <outbound>
-                        <name>account-managed-organizations-outbound</name>
-                        <strength>strong</strength>
-                        <expression>
-                            <associationConstruction>
-                                <objectRef>
-                                    <mapping>
-                                        <expression>
-                                            <associationFromLink/>
-                                        </expression>
-                                        <condition>
-                                            <script>
-                                                <code>
-                                                    import com.evolveum.midpoint.schema.constants.SchemaConstants
-                                                    import com.evolveum.midpoint.util.QNameUtil
-                                                    // The user's own assignment, first on the path: user to org
-                                                    // (getAssignment(): the property "assignment" would be isAssignment())
-                                                    def relation = assignmentPath?.first()?.getAssignment()?.getTargetRef()?.getRelation()
-                                                    relation != null &amp;&amp; QNameUtil.match(SchemaConstants.ORG_MANAGER, relation)
-                                                </code>
-                                            </script>
-                                        </condition>
-                                    </mapping>
-                                </objectRef>
-                            </associationConstruction>
-                        </expression>
-                    </outbound>
                     <tolerant>false</tolerant>
                 </association>
             </subject>
